@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Currency Exchange</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#161513;
+    --bg-deep:#0c0b0a;
+    --card:#1e1c19;
+    --card-edge:rgba(201,162,39,0.16);
+    --ink:#ece7db;
+    --muted:#96938a;
+    --gold:#c9a227;
+    --gold-dim:#8d7524;
+    --green:#4e9a6d;
+    --danger:#b6553f;
+    --serif:'Fraunces', serif;
+    --mono:'IBM Plex Mono', monospace;
+    --sans:'Inter', sans-serif;
+  }
+
+  *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:
+      radial-gradient(ellipse at top, #1c1a17 0%, var(--bg) 45%, var(--bg-deep) 100%);
+    color:var(--ink);
+    font-family:var(--sans);
+    overflow-x:hidden;
+  }
+
+  /* subtle engraved guilloché texture, fitting the currency subject */
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23c9a227' stroke-width='0.6' opacity='0.35'%3E%3Ccircle cx='0' cy='0' r='40'/%3E%3Ccircle cx='0' cy='0' r='60'/%3E%3Ccircle cx='0' cy='0' r='80'/%3E%3Ccircle cx='220' cy='220' r='40'/%3E%3Ccircle cx='220' cy='220' r='60'/%3E%3Ccircle cx='220' cy='220' r='80'/%3E%3Ccircle cx='220' cy='0' r='50'/%3E%3Ccircle cx='0' cy='220' r='50'/%3E%3C/g%3E%3C/svg%3E");
+    background-size:220px 220px;
+    opacity:0.09;
+    pointer-events:none;
+    z-index:0;
+  }
+
+  header{
+    position:relative; z-index:2;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:22px 20px 6px;
+  }
+
+  .brand{ display:flex; flex-direction:column; gap:2px; }
+  .brand .mark{
+    font-family:var(--serif);
+    font-size:22px;
+    font-weight:600;
+    letter-spacing:0.02em;
+    color:var(--ink);
+  }
+  .brand .sub{
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--gold-dim);
+    display:inline-block;
+  }
+
+  .hamburger{
+    width:42px; height:42px;
+    border-radius:10px;
+    border:1px solid var(--card-edge);
+    background:rgba(201,162,39,0.06);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    flex-direction:column; gap:4px;
+    padding:0;
+  }
+  .hamburger span{
+    display:block; width:18px; height:2px; background:var(--gold);
+    border-radius:2px;
+    transition:transform .3s cubic-bezier(.4,0,.2,1), opacity .2s ease;
+  }
+  .hamburger.open span:nth-child(1){ transform:translateY(6px) rotate(45deg); }
+  .hamburger.open span:nth-child(2){ opacity:0; }
+  .hamburger.open span:nth-child(3){ transform:translateY(-6px) rotate(-45deg); }
+
+  main{
+    position:relative; z-index:2;
+    display:flex; justify-content:center;
+    padding:30px 18px 60px;
+  }
+
+  .card{
+    width:100%; max-width:400px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.12)), var(--card);
+    border:1px solid var(--card-edge);
+    border-radius:18px;
+    padding:26px 22px 20px;
+    box-shadow:0 30px 60px -25px rgba(0,0,0,0.7);
+  }
+
+  .field label{
+    display:inline-block;
+    font-size:11px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--gold-dim);
+    margin-bottom:8px;
+    transition:opacity .18s ease, transform .18s ease;
+  }
+
+  .box{
+    border:1px solid var(--card-edge);
+    border-radius:12px;
+    background:rgba(0,0,0,0.22);
+    padding:14px 16px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .box .code{
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--gold);
+    border-right:1px solid var(--card-edge);
+    padding-right:10px;
+    min-width:38px;
+    display:inline-block;
+    transition:opacity .18s ease, transform .18s ease;
+  }
+
+  #inputAmount{
+    flex:1;
+    background:transparent; border:none; outline:none;
+    font-family:var(--serif);
+    font-size:26px;
+    font-weight:500;
+    color:var(--ink);
+    min-width:0;
+  }
+  #inputAmount::placeholder{ color:rgba(236,230,214,0.28); }
+
+  .output-value{
+    flex:1;
+    font-family:var(--serif);
+    font-size:26px;
+    font-weight:500;
+    color:var(--green);
+    overflow-wrap:anywhere;
+    transition:opacity .16s ease, transform .16s ease;
+  }
+
+  /* the swap control: intentionally small & narrow, not a wide button */
+  .swap-row{
+    display:flex; justify-content:center;
+    margin:14px 0;
+  }
+  .swap-btn{
+    width:40px; height:40px;
+    border-radius:50%;
+    border:1px solid var(--gold-dim);
+    background:radial-gradient(circle at 35% 30%, rgba(201,162,39,0.22), rgba(201,162,39,0.06));
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    padding:0;
+    transition:transform .4s cubic-bezier(.34,1.56,.64,1), background .2s ease;
+  }
+  .swap-btn:active{ transform:scale(0.92); }
+  .swap-btn svg{ width:19px; height:19px; display:block; transition:transform .4s cubic-bezier(.34,1.56,.64,1); }
+  .swap-btn.spin svg{ transform:rotate(180deg); }
+
+  /* rate readout + clear zone, sits directly below the output box */
+  .rate-zone{
+    margin-top:10px;
+    padding:10px 4px 4px;
+    text-align:center;
+    touch-action: manipulation;
+    cursor:pointer;
+  }
+  .rate-note{
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--muted);
+    letter-spacing:0.02em;
+    display:inline-block;
+    transition:opacity .18s ease, transform .18s ease;
+    min-height:16px;
+  }
+  .rate-note b{ color:var(--gold); font-weight:500; }
+  .rate-note.error{ color:var(--danger); }
+
+  .fade-out{ opacity:0 !important; transform:translateY(-4px); }
+
+  /* side menu */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.6);
+    backdrop-filter:blur(2px);
+    opacity:0; pointer-events:none;
+    transition:opacity .3s ease;
+    z-index:3;
+  }
+  .overlay.show{ opacity:1; pointer-events:auto; }
+
+  .drawer{
+    position:fixed; top:0; right:0; height:100%;
+    width:78%; max-width:300px;
+    background:#141210;
+    border-left:1px solid var(--card-edge);
+    transform:translateX(100%);
+    transition:transform .35s cubic-bezier(.4,0,.2,1);
+    z-index:4;
+    padding:24px 20px;
+    display:flex; flex-direction:column;
+  }
+  .drawer.show{ transform:translateX(0); }
+
+  .drawer h2{
+    font-family:var(--serif);
+    font-size:17px;
+    font-weight:600;
+    margin:6px 0 20px;
+    color:var(--ink);
+  }
+
+  .menu-item{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 4px;
+    border-bottom:1px solid rgba(201,162,39,0.1);
+    background:none; border-left:none; border-right:none; border-top:none;
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:14.5px;
+    text-align:left;
+    cursor:pointer;
+    width:100%;
+    transition:color .2s ease;
+  }
+  .menu-item .arrow{ color:var(--gold-dim); font-family:var(--mono); font-size:13px; transition:transform .2s ease; }
+  .menu-item.active{ color:var(--gold); }
+  .menu-item.active .arrow{ color:var(--gold); transform:translateX(3px); }
+
+  .menu-spacer{ flex:1; }
+
+  .clear-btn{
+    width:100%;
+    padding:13px 4px;
+    background:none;
+    border:1px solid rgba(182,85,63,0.4);
+    border-radius:10px;
+    color:var(--danger);
+    font-family:var(--sans);
+    font-size:14px;
+    font-weight:600;
+    letter-spacing:0.03em;
+    cursor:pointer;
+    margin-top:8px;
+    transition:background .2s ease;
+  }
+  .clear-btn:active{ background:rgba(182,85,63,0.14); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="mark">Currency Exchange</span>
+    <span class="sub" id="pairSub">CAD → INR</span>
+  </div>
+  <button class="hamburger" id="hamburger" aria-label="Open menu">
+    <span></span><span></span><span></span>
+  </button>
+</header>
+
+<main>
+  <div class="card">
+    <div class="field">
+      <label id="inputLabel">CAD</label>
+      <div class="box">
+        <span class="code" id="inputCode">CAD</span>
+        <input id="inputAmount" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="swap-row">
+      <button class="swap-btn" id="swapBtn" aria-label="Reverse conversion direction">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M7 3.5V17M7 17L3.5 13.5M7 17L10.5 13.5" stroke="#c9a227" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M17 20.5V7M17 7L20.5 10.5M17 7L13.5 10.5" stroke="#c9a227" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="field">
+      <label id="outputLabel">INR</label>
+      <div class="box">
+        <span class="code" id="outputCode">INR</span>
+        <span class="output-value" id="outputValue">0</span>
+      </div>
+    </div>
+
+    <div class="rate-zone" id="rateZone">
+      <span class="rate-note" id="rateNote">Fetching live rates…</span>
+    </div>
+  </div>
+</main>
+
+<div class="overlay" id="overlay"></div>
+<div class="drawer" id="drawer">
+  <h2>Convert</h2>
+  <button class="menu-item" data-base="CAD" data-quote="INR">CAD to INR <span class="arrow">›</span></button>
+  <button class="menu-item" data-base="USD" data-quote="INR">USD to INR <span class="arrow">›</span></button>
+  <button class="menu-item" data-base="USD" data-quote="CAD">USD to CAD <span class="arrow">›</span></button>
+  <div class="menu-spacer"></div>
+  <button class="clear-btn" id="clearBtn">Clear</button>
+</div>
+
+<script>
+(function(){
+  var rateCache = null;      // { INR: usdToInr, CAD: usdToCad }
+  var rateStatus = 'loading'; // 'loading' | 'ready' | 'error'
+  var ratesReady = false;
+  // last-resort approximate fallback if every live source fails (kept roughly current)
+  var FALLBACK_RATES = { INR: 95.35, CAD: 1.405 };
+
+  var state = { base: 'CAD', quote: 'INR', direction: 1 }; // direction 1: input=base, output=quote
+
+  var els = {
+    inputAmount: document.getElementById('inputAmount'),
+    inputLabel: document.getElementById('inputLabel'),
+    inputCode: document.getElementById('inputCode'),
+    outputLabel: document.getElementById('outputLabel'),
+    outputCode: document.getElementById('outputCode'),
+    outputValue: document.getElementById('outputValue'),
+    rateNote: document.getElementById('rateNote'),
+    pairSub: document.getElementById('pairSub'),
+    swapBtn: document.getElementById('swapBtn'),
+    hamburger: document.getElementById('hamburger'),
+    overlay: document.getElementById('overlay'),
+    drawer: document.getElementById('drawer'),
+    rateZone: document.getElementById('rateZone'),
+    clearBtn: document.getElementById('clearBtn')
+  };
+
+  // rateCache holds rates relative to USD: { INR: <INR per USD>, CAD: <CAD per USD> }
+  // rateToInr(code) returns how many INR one unit of `code` is worth.
+  function rateToInr(code){
+    if (code === 'INR') return 1;
+    if (!rateCache) return null;
+    if (code === 'USD') return rateCache.INR;                 // 1 USD = rateCache.INR INR
+    if (code === 'CAD') return rateCache.INR / rateCache.CAD;  // 1 CAD = (INR per USD) / (CAD per USD)
+    return null;
+  }
+
+  function rate(from, to){
+    var f = rateToInr(from), t = rateToInr(to);
+    if (f == null || t == null) return null;
+    return f / t;
+  }
+
+  function currentFrom(){ return state.direction === 1 ? state.base : state.quote; }
+  function currentTo(){ return state.direction === 1 ? state.quote : state.base; }
+
+  function formatNumber(n){
+    if (!isFinite(n)) return '0';
+    return n.toLocaleString('en-IN', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+  }
+
+  // smooth crossfade for any short text swap (labels, codes, headline, rate note)
+  function crossfade(el, apply){
+    el.classList.add('fade-out');
+    window.setTimeout(function(){
+      apply();
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          el.classList.remove('fade-out');
+        });
+      });
+    }, 160);
+  }
+
+  function renderLabels(){
+    var from = currentFrom(), to = currentTo();
+    crossfade(els.inputLabel, function(){ els.inputLabel.textContent = from; });
+    crossfade(els.inputCode, function(){ els.inputCode.textContent = from; });
+    crossfade(els.outputLabel, function(){ els.outputLabel.textContent = to; });
+    crossfade(els.outputCode, function(){ els.outputCode.textContent = to; });
+    crossfade(els.pairSub, function(){ els.pairSub.textContent = from + ' \u2192 ' + to; });
+
+    document.querySelectorAll('.menu-item').forEach(function(item){
+      var isActive = item.dataset.base === state.base && item.dataset.quote === state.quote;
+      item.classList.toggle('active', isActive);
+    });
+
+    renderRateNote();
+    recompute();
+  }
+
+  function renderRateNote(){
+    var from = currentFrom(), to = currentTo();
+    var html, isError = false;
+
+    if (rateStatus === 'loading'){
+      html = 'Fetching live rates…';
+    } else if (rateStatus === 'error'){
+      html = 'Rates unavailable — tap to retry';
+      isError = true;
+    } else {
+      var r = rate(from, to);
+      if (r == null){
+        html = 'Rates unavailable — tap to retry';
+        isError = true;
+      } else {
+        var tag = rateCache && rateCache.approx ? ' (approx.)' : '';
+        html = '1 ' + from + ' &asymp; <b>' + formatNumber(r) + '</b> ' + to + tag;
+      }
+    }
+    crossfade(els.rateNote, function(){
+      els.rateNote.innerHTML = html;
+      els.rateNote.classList.toggle('error', isError);
+    });
+  }
+
+  function recompute(){
+    var from = currentFrom(), to = currentTo();
+    var raw = els.inputAmount.value.replace(/,/g,'');
+    var val = parseFloat(raw);
+    var r = rate(from, to);
+    if (!raw || isNaN(val) || r == null){
+      els.outputValue.textContent = '0';
+      return;
+    }
+    els.outputValue.textContent = formatNumber(val * r);
+  }
+
+  els.inputAmount.addEventListener('input', function(){
+    var v = els.inputAmount.value;
+    v = v.replace(/[^0-9.]/g, '');
+    var parts = v.split('.');
+    if (parts.length > 2) v = parts[0] + '.' + parts.slice(1).join('');
+    els.inputAmount.value = v;
+    recompute();
+  });
+
+  // Swap: preserves continuity by carrying the current output into the new input
+  els.swapBtn.addEventListener('click', function(){
+    var outputRaw = els.outputValue.textContent.replace(/,/g,'');
+    state.direction = state.direction === 1 ? -1 : 1;
+    els.swapBtn.classList.add('spin');
+    window.setTimeout(function(){ els.swapBtn.classList.remove('spin'); }, 400);
+    els.inputAmount.value = (outputRaw === '0') ? '' : outputRaw;
+    renderLabels();
+  });
+
+  // Hamburger / drawer
+  function openMenu(){
+    els.hamburger.classList.add('open');
+    els.overlay.classList.add('show');
+    els.drawer.classList.add('show');
+  }
+  function closeMenu(){
+    els.hamburger.classList.remove('open');
+    els.overlay.classList.remove('show');
+    els.drawer.classList.remove('show');
+  }
+  els.hamburger.addEventListener('click', function(){
+    els.drawer.classList.contains('show') ? closeMenu() : openMenu();
+  });
+  els.overlay.addEventListener('click', closeMenu);
+
+  document.querySelectorAll('.menu-item').forEach(function(item){
+    item.addEventListener('click', function(){
+      state.base = item.dataset.base;
+      state.quote = item.dataset.quote;
+      state.direction = 1;
+      els.inputAmount.value = '';
+      renderLabels();
+      closeMenu();
+    });
+  });
+
+  // Clear only wipes the input/output values — the active conversion pair stays as-is.
+  // Page only returns to the CAD → INR default on a manual reload.
+  function clearInputs(){
+    els.inputAmount.value = '';
+    closeMenu();
+    els.outputValue.classList.add('fade-out');
+    window.setTimeout(function(){
+      els.outputValue.textContent = '0';
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){ els.outputValue.classList.remove('fade-out'); });
+      });
+    }, 140);
+  }
+  els.clearBtn.addEventListener('click', clearInputs);
+
+  // Double-tap the rate zone below the output box clears silently — no visible confirmation.
+  // If rates failed to load, a single tap there retries the fetch instead.
+  var lastTap = 0;
+  function handleTap(e){
+    var now = Date.now();
+    if (now - lastTap < 350){
+      e.preventDefault();
+      clearInputs();
+      lastTap = 0;
+    } else {
+      lastTap = now;
+    }
+  }
+  els.rateZone.addEventListener('touchend', handleTap);
+  els.rateZone.addEventListener('dblclick', function(e){
+    e.preventDefault();
+    clearInputs();
+  });
+  els.rateZone.addEventListener('click', function(e){
+    if (rateStatus === 'error') loadRates();
+  });
+
+  function fetchJSON(url){
+    return fetch(url, { cache: 'no-store' }).then(function(res){
+      if (!res.ok) throw new Error('bad response ' + res.status);
+      return res.json();
+    });
+  }
+
+  // A rate is only accepted if it's within a sane real-world band — this stops a
+  // malformed or unexpectedly-shaped API response from silently producing a
+  // nonsense conversion (which is what caused the original 1 CAD ≈ 1.38 INR bug).
+  function plausible(inr, cad){
+    return typeof inr === 'number' && isFinite(inr) && inr > 30 && inr < 200 &&
+           typeof cad === 'number' && isFinite(cad) && cad > 0.8 && cad < 3;
+  }
+
+  // Primary: Frankfurter v2 — returns a flat array like
+  // [{ "base":"USD", "quote":"INR", "rate":95.35, ... }, { "quote":"CAD", "rate":1.405, ... }]
+  function tryFrankfurterV2(){
+    return fetchJSON('https://api.frankfurter.dev/v2/rates?base=USD&quotes=INR,CAD').then(function(rows){
+      if (!Array.isArray(rows)) throw new Error('unexpected v2 shape');
+      var inr = null, cad = null;
+      rows.forEach(function(row){
+        if (row && row.quote === 'INR') inr = row.rate;
+        if (row && row.quote === 'CAD') cad = row.rate;
+      });
+      if (!plausible(inr, cad)) throw new Error('missing/implausible rates from frankfurter v2');
+      return { INR: inr, CAD: cad };
+    });
+  }
+
+  // Backup: open.er-api.com — returns { result:"success", rates:{ INR:95.35, CAD:1.405, ... } }
+  function tryOpenErApi(){
+    return fetchJSON('https://open.er-api.com/v6/latest/USD').then(function(data){
+      var inr = data && data.rates && data.rates.INR;
+      var cad = data && data.rates && data.rates.CAD;
+      if (!plausible(inr, cad)) throw new Error('missing/implausible rates from open.er-api');
+      return { INR: inr, CAD: cad };
+    });
+  }
+
+  function loadRates(){
+    rateStatus = 'loading';
+    ratesReady = false;
+    renderRateNote();
+
+    tryFrankfurterV2()
+      .catch(function(){ return tryOpenErApi(); })
+      .then(function(rates){
+        rateCache = { INR: rates.INR, CAD: rates.CAD };
+        rateStatus = 'ready';
+        ratesReady = true;
+        renderLabels();
+      })
+      .catch(function(){
+        // every live source failed or returned something implausible — fall back
+        // so the app still works, but flag it clearly as approximate.
+        rateCache = { INR: FALLBACK_RATES.INR, CAD: FALLBACK_RATES.CAD, approx: true };
+        rateStatus = 'ready';
+        ratesReady = true;
+        renderLabels();
+      });
+  }
+
+  renderLabels();
+  loadRates();
+})();
+</script>
+</body>
+</html>
